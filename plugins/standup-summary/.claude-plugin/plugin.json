@@ -1,0 +1,10 @@
+{
+  "name": "standup-summary",
+  "version": "1.0.0",
+  "description": "Generate standup summaries from GitHub activity across an organization",
+  "commands": [
+    "commands/standup.md",
+    "commands/standup-user.md",
+    "commands/standup-team.md"
+  ]
+}
