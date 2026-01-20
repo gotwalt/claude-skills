@@ -1,11 +1,18 @@
 {
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "gotwalt-claude-skills",
+  "version": "1.0.0",
   "description": "Personal Claude Code skills and commands by @gotwalt",
+  "owner": {
+    "name": "Aaron Gotwalt",
+    "email": "gotwalt@gmail.com"
+  },
   "plugins": [
     {
       "name": "standup-summary",
-      "path": "plugins/standup-summary",
-      "description": "Generate standup summaries from GitHub activity - personal, team member, or whole team"
+      "description": "Generate standup summaries from GitHub activity - personal, team member, or whole team",
+      "source": "./plugins/standup-summary",
+      "category": "productivity"
     }
   ]
 }
