@@ -43,23 +43,40 @@ Then ask summary length (header: "Length"):
 
 ## Step 3: Query GitHub
 
-Calculate the date first, then query with the specified username.
+First, calculate the timezone-aware date range. GitHub interprets plain dates in UTC, so we use ISO 8601 datetime format with timezone offset to query local time correctly.
+
+```bash
+# Get timezone offset and format for ISO 8601
+TZ_OFFSET=$(date +%z)  # e.g., "-0800"
+TZ_FORMATTED="${TZ_OFFSET:0:3}:${TZ_OFFSET:3:2}"  # e.g., "-08:00"
+
+# For "Yesterday":
+YESTERDAY=$(date -v-1d +%Y-%m-%d)
+DATE_RANGE="${YESTERDAY}T00:00:00${TZ_FORMATTED}..${YESTERDAY}T23:59:59${TZ_FORMATTED}"
+
+# For multi-day ranges (e.g., "Friday + Weekend"):
+START_DATE=$(...)  # Calculate start date
+END_DATE=$(...)    # Calculate end date
+DATE_RANGE="${START_DATE}T00:00:00${TZ_FORMATTED}..${END_DATE}T23:59:59${TZ_FORMATTED}"
+```
+
+Then query with the timezone-aware range and specified username:
 
 ```bash
 # For commits
-gh search commits --author=<USER> --owner=<ORG> --committer-date=<DATE> --json repository,sha,commit --limit 100
+gh search commits --author=<USER> --owner=<ORG> --committer-date="${DATE_RANGE}" --json repository,sha,commit --limit 100
 
 # For authored PRs
-gh search prs --author=<USER> --owner=<ORG> --updated=<DATE> --json title,repository,state,url --limit 50
+gh search prs --author=<USER> --owner=<ORG> --updated="${DATE_RANGE}" --json title,repository,state,url --limit 50
 
 # For reviewed PRs
-gh search prs --reviewed-by=<USER> --owner=<ORG> --updated=<DATE> --json title,repository,state,url --limit 50
+gh search prs --reviewed-by=<USER> --owner=<ORG> --updated="${DATE_RANGE}" --json title,repository,state,url --limit 50
 ```
 
 Where:
 - `<ORG>` = the organization from $1
 - `<USER>` = the GitHub username from $2
-- `<DATE>` = calculated date in YYYY-MM-DD format
+- `DATE_RANGE` = timezone-aware datetime range (e.g., `2026-01-22T00:00:00-08:00..2026-01-22T23:59:59-08:00`)
 
 ## Step 4: Generate Summary
 

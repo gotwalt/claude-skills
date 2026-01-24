@@ -43,13 +43,30 @@ Then ask summary length (header: "Length"):
 
 ## Step 3: Query GitHub
 
-Query merged PRs in the organization.
+First, calculate the timezone-aware date range. GitHub interprets plain dates in UTC, so we use ISO 8601 datetime format with timezone offset to query local time correctly.
+
+```bash
+# Get timezone offset and format for ISO 8601
+TZ_OFFSET=$(date +%z)  # e.g., "-0800"
+TZ_FORMATTED="${TZ_OFFSET:0:3}:${TZ_OFFSET:3:2}"  # e.g., "-08:00"
+
+# For "Yesterday":
+YESTERDAY=$(date -v-1d +%Y-%m-%d)
+DATE_RANGE="${YESTERDAY}T00:00:00${TZ_FORMATTED}..${YESTERDAY}T23:59:59${TZ_FORMATTED}"
+
+# For multi-day ranges (e.g., "Friday + Weekend"):
+START_DATE=$(...)  # Calculate start date
+END_DATE=$(...)    # Calculate end date
+DATE_RANGE="${START_DATE}T00:00:00${TZ_FORMATTED}..${END_DATE}T23:59:59${TZ_FORMATTED}"
+```
+
+Then query merged PRs in the organization.
 
 IMPORTANT: `merged:` is a query term (no dashes), NOT a flag. Do NOT use `--merged`.
 
 **Correct syntax:**
 ```bash
-gh search prs --owner <ORG> merged:<DATE> --json title,repository,url --limit 100
+gh search prs --owner <ORG> "merged:${DATE_RANGE}" --json title,repository,url --limit 100
 ```
 
 **WRONG - do not use:**
@@ -60,9 +77,7 @@ gh search prs --owner <ORG> --merged=<DATE> ...   # WRONG: --merged is not a val
 
 Where:
 - `<ORG>` = the organization from $ARGUMENTS
-- `<DATE>` = calculated date (e.g., `2026-01-19`) or range (e.g., `2026-01-17..2026-01-19`)
-
-Calculate the date(s) first using `date` command, then construct the query.
+- `DATE_RANGE` = timezone-aware datetime range (e.g., `2026-01-22T00:00:00-08:00..2026-01-22T23:59:59-08:00`)
 
 ## Step 4: Analyze and Prioritize
 

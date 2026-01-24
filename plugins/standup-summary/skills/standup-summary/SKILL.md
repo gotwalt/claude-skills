@@ -49,11 +49,19 @@ Show time period options (header: "Time period"):
 
 ### Step 3: Calculate Date Range
 
-Based on user selections, calculate the appropriate date(s) for the GitHub API queries:
+GitHub interprets plain date queries in UTC, which causes timezone issues. To query dates in the user's local timezone, use ISO 8601 datetime format with timezone offset.
+
+**First, get the timezone offset:**
+```bash
+TZ_OFFSET=$(date +%z)  # Returns e.g., "-0800" or "+0530"
+# Format for ISO 8601: insert colon -> "-08:00" or "+05:30"
+TZ_FORMATTED="${TZ_OFFSET:0:3}:${TZ_OFFSET:3:2}"
+```
 
 **For "Yesterday":**
 ```bash
-date -v-1d +%Y-%m-%d
+YESTERDAY=$(date -v-1d +%Y-%m-%d)
+DATE_RANGE="${YESTERDAY}T00:00:00${TZ_FORMATTED}..${YESTERDAY}T23:59:59${TZ_FORMATTED}"
 ```
 
 **For "Friday":**
@@ -61,21 +69,37 @@ date -v-1d +%Y-%m-%d
 # Calculate based on current day
 # Monday: 3 days ago, Sunday: 2 days ago, Saturday: 1 day ago
 # Other days: go back to previous Friday
+FRIDAY=$(date -v-friday +%Y-%m-%d)  # Adjust offset as needed
+DATE_RANGE="${FRIDAY}T00:00:00${TZ_FORMATTED}..${FRIDAY}T23:59:59${TZ_FORMATTED}"
 ```
 
-**For "Weekend":**
-- Query both Saturday and Sunday of the previous weekend
+**For "Weekend" (Saturday + Sunday):**
+```bash
+SATURDAY=$(...)
+SUNDAY=$(...)
+DATE_RANGE="${SATURDAY}T00:00:00${TZ_FORMATTED}..${SUNDAY}T23:59:59${TZ_FORMATTED}"
+```
 
 **For "Friday + Weekend":**
-- Query Friday, Saturday, and Sunday
+```bash
+FRIDAY=$(...)
+SUNDAY=$(...)
+DATE_RANGE="${FRIDAY}T00:00:00${TZ_FORMATTED}..${SUNDAY}T23:59:59${TZ_FORMATTED}"
+```
 
 **For "This week":**
-- Start: Most recent Monday
-- End: Today
+```bash
+MONDAY=$(...)  # Most recent Monday
+TODAY=$(date +%Y-%m-%d)
+DATE_RANGE="${MONDAY}T00:00:00${TZ_FORMATTED}..${TODAY}T23:59:59${TZ_FORMATTED}"
+```
 
 **For "Last week":**
-- Start: Monday of previous week
-- End: Sunday of previous week
+```bash
+LAST_MONDAY=$(...)  # Monday of previous week
+LAST_SUNDAY=$(...)  # Sunday of previous week
+DATE_RANGE="${LAST_MONDAY}T00:00:00${TZ_FORMATTED}..${LAST_SUNDAY}T23:59:59${TZ_FORMATTED}"
+```
 
 ### Step 4: Query GitHub Activity
 
@@ -83,18 +107,20 @@ Execute the following gh CLI commands to gather activity:
 
 **Search for commits:**
 ```bash
-gh search commits --author=@me --owner=<org> --committer-date=<date-or-range> --json repository,sha,commit --limit 100
+gh search commits --author=@me --owner=<org> --committer-date="${DATE_RANGE}" --json repository,sha,commit --limit 100
 ```
 
 **Search for authored PRs:**
 ```bash
-gh search prs --author=@me --owner=<org> --updated=<date-or-range> --json title,repository,state,url --limit 50
+gh search prs --author=@me --owner=<org> --updated="${DATE_RANGE}" --json title,repository,state,url --limit 50
 ```
 
 **Search for reviewed PRs:**
 ```bash
-gh search prs --reviewed-by=@me --owner=<org> --updated=<date-or-range> --json title,repository,state,url --limit 50
+gh search prs --reviewed-by=@me --owner=<org> --updated="${DATE_RANGE}" --json title,repository,state,url --limit 50
 ```
+
+Where `DATE_RANGE` is the timezone-aware range calculated in Step 3 (e.g., `2026-01-22T00:00:00-08:00..2026-01-22T23:59:59-08:00`).
 
 ### Step 5: Analyze and Summarize
 
